@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: Health Check Endpoint
+  version: 1.0.0
+  description: |
+    System health check endpoint for monitoring backend component status.
+
+    This endpoint provides real-time health information for:
+    - Database connectivity and performance
+    - API service availability
+    - Authentication service configuration
+
+    Used by:
+    - Diagnostic agent for automated health checks
+    - Monitoring systems for uptime tracking
+    - Developers for quick status verification
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Get system health status
+      description: |
+        Returns comprehensive health status of all backend components.
+
+        Response time target: < 200ms
+
+        This endpoint does NOT require authentication (public health check).
+      operationId: getHealthStatus
+      tags:
+        - Health
+      responses:
+        '200':
+          description: System health status (always returns 200, check status field for health)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              examples:
+                healthy:
+                  summary: All systems healthy
+                  value:
+                    status: healthy
+                    timestamp: '2026-02-05T14:30:00Z'
+                    database:
+                      status: connected
+                      response_time_ms: 28
+                    api:
+                      status: healthy
+                      endpoints_registered: 12
+                      version: 1.0.0
+                    auth_service:
+                      status: healthy
+                      jwt_secret_configured: true
+
+                degraded:
+                  summary: Degraded performance (slow database)
+                  value:
+                    status: degraded
+                    timestamp: '2026-02-05T14:30:00Z'
+                    database:
+                      status: connected
+                      response_time_ms: 850
+                    api:
+                      status: healthy
+                      endpoints_registered: 12
+                      version: 1.0.0
+                    auth_service:
+                      status: healthy
+                      jwt_secret_configured: true
+
+                unhealthy:
+                  summary: Critical failure (database disconnected)
+                  value:
+                    status: unhealthy
+                    timestamp: '2026-02-05T14:30:00Z'
+                    database:
+                      status: disconnected
+                      error: 'Connection refused to Neon PostgreSQL'
+                    api:
+                      status: healthy
+                      endpoints_registered: 12
+                      version: 1.0.0
+                    auth_service:
+                      status: unhealthy
+                      jwt_secret_configured: false
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+        - database
+        - api
+        - auth_service
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - degraded
+            - unhealthy
+          description: |
+            Overall system health status:
+            - healthy: All components operational, response times normal
+            - degraded: All components running but performance issues detected
+            - unhealthy: One or more critical components failed
+          example: healthy
+
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when health check was performed
+          example: '2026-02-05T14:30:00Z'
+
+        database:
+          $ref: '#/components/schemas/DatabaseHealth'
+
+        api:
+          $ref: '#/components/schemas/ApiHealth'
+
+        auth_service:
+          $ref: '#/components/schemas/AuthServiceHealth'
+
+    DatabaseHealth:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - connected
+            - disconnected
+          description: Database connection status
+          example: connected
+
+        response_time_ms:
+          type: integer
+          description: Database query response time in milliseconds (SELECT 1 test query)
+          example: 28
+          minimum: 0
+
+        error:
+          type: string
+          description: Error message if database disconnected (null if connected)
+          nullable: true
+          example: null
+
+    ApiHealth:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - unhealthy
+          description: API service status
+          example: healthy
+
+        endpoints_registered:
+          type: integer
+          description: Number of registered API endpoints (auth, tasks, chat, health)
+          example: 12
+          minimum: 0
+
+        version:
+          type: string
+          description: API version
+          example: '1.0.0'
+
+    AuthServiceHealth:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - unhealthy
+          description: Authentication service status
+          example: healthy
+
+        jwt_secret_configured:
+          type: boolean
+          description: Whether BETTER_AUTH_SECRET environment variable is set
+          example: true
+
+tags:
+  - name: Health
+    description: System health and monitoring endpoints

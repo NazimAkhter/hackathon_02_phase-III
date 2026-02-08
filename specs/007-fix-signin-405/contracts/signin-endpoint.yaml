@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+  title: Signin Endpoint API Contract
+  description: |
+    Next.js API route handler for user authentication signin.
+    This endpoint acts as a proxy to the FastAPI backend signin endpoint.
+  version: 1.0.0
+  contact:
+    name: Todo Application Team
+
+servers:
+  - url: http://localhost:3000
+    description: Next.js Development Server
+  - url: https://production-domain.com
+    description: Production Server
+
+paths:
+  /api/auth/signin:
+    post:
+      summary: Sign in user with email and password
+      description: |
+        Authenticates a user with email and password credentials.
+        Forwards the request to the FastAPI backend, extracts the JWT token,
+        sets it as a cookie, and returns user information.
+      operationId: signinUser
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: User's email address
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  description: User's password
+                  example: SecurePassword123!
+                  minLength: 8
+      responses:
+        '200':
+          description: Signin successful
+          headers:
+            Set-Cookie:
+              description: JWT authentication token cookie
+              schema:
+                type: string
+                example: better-auth.session.token=eyJhbGc...; Path=/; Max-Age=604800; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                  - user
+                properties:
+                  message:
+                    type: string
+                    example: Signed in successfully
+                  user:
+                    type: object
+                    required:
+                      - id
+                      - email
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        description: User's unique identifier
+                        example: 550e8400-e29b-41d4-a716-446655440000
+                      email:
+                        type: string
+                        format: email
+                        description: User's email address
+                        example: user@example.com
+                      name:
+                        type: string
+                        description: User's display name
+                        example: John Doe
+        '401':
+          description: Authentication failed - invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Invalid email or password
+        '405':
+          description: Method not allowed - use POST
+          headers:
+            Allow:
+              description: Allowed HTTP methods
+              schema:
+                type: string
+                example: POST, OPTIONS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Method Not Allowed. Use POST to sign in.
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                noToken:
+                  summary: No token in backend response
+                  value:
+                    error: Authentication failed - no token received
+                networkError:
+                  summary: Backend communication error
+                  value:
+                    error: An error occurred during signin. Please try again.
+                parseError:
+                  summary: JSON parsing error
+                  value:
+                    error: An error occurred during signin. Please try again.
+
+    options:
+      summary: CORS preflight request handler
+      description: |
+        Handles CORS preflight requests for cross-origin authentication.
+        Returns allowed methods and headers.
+      operationId: signinPreflight
+      tags:
+        - Authentication
+      responses:
+        '204':
+          description: Preflight successful
+          headers:
+            Allow:
+              description: Allowed HTTP methods
+              schema:
+                type: string
+                example: POST, OPTIONS
+            Access-Control-Allow-Methods:
+              description: CORS allowed methods
+              schema:
+                type: string
+                example: POST, OPTIONS
+            Access-Control-Allow-Headers:
+              description: CORS allowed headers
+              schema:
+                type: string
+                example: Content-Type, Authorization
+
+    get:
+      summary: Method not allowed - returns 405
+      description: |
+        GET requests are not supported on this endpoint.
+        Returns 405 Method Not Allowed with helpful error message.
+      operationId: signinGetNotAllowed
+      tags:
+        - Authentication
+      responses:
+        '405':
+          description: Method not allowed - use POST
+          headers:
+            Allow:
+              description: Allowed HTTP methods
+              schema:
+                type: string
+                example: POST, OPTIONS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Method Not Allowed. Use POST to sign in.
+
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message
+          example: Invalid email or password
+
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session.token
+      description: JWT authentication token stored as HTTP cookie
+
+security:
+  - cookieAuth: []

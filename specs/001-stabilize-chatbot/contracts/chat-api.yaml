@@ -1,0 +1,348 @@
+openapi: 3.0.0
+info:
+  title: Chat API
+  version: 1.0.0
+  description: |
+    AI-powered chat endpoint for task management through natural language.
+
+    This API enables users to interact with an AI assistant that can manage tasks
+    via natural language commands. The AI uses MCP (Model Context Protocol) tools
+    to perform actions like adding, listing, completing, updating, and deleting tasks.
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.example.com
+    description: Production server
+
+paths:
+  /api/chat/{user_id}/chat:
+    post:
+      summary: Send message to AI chatbot
+      description: |
+        Send a natural language message to the AI assistant. The AI will interpret
+        the message, execute appropriate MCP tools, and return a response.
+
+        **Stateless Operation:**
+        - Server fetches conversation history from database
+        - Processes message with AI agent
+        - Persists user message and AI response
+        - Returns response (no in-memory state retained)
+
+        **Authentication:**
+        - Requires valid JWT token in Authorization header
+        - User ID in URL must match JWT token user ID
+
+        **Conversation Continuity:**
+        - Include conversation_id to continue existing conversation
+        - Omit conversation_id to start new conversation
+
+      operationId: sendChatMessage
+      tags:
+        - Chat
+
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: UUID of authenticated user (must match JWT token)
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+      security:
+        - BearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000
+                  description: User's natural language message
+                  example: "Add task to buy groceries tomorrow"
+                conversation_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: |
+                    UUID of existing conversation (for continuity).
+                    Omit for new conversation.
+                  example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+            examples:
+              newConversation:
+                summary: Start new conversation
+                value:
+                  message: "Show me all my tasks"
+              continueConversation:
+                summary: Continue existing conversation
+                value:
+                  message: "Mark the groceries task as done"
+                  conversation_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+
+      responses:
+        '200':
+          description: Successful response with AI reply
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - response
+                  - conversation_id
+                  - tool_calls
+                properties:
+                  response:
+                    type: string
+                    description: AI assistant's natural language response
+                    example: "✅ I've added 'buy groceries' to your tasks with due date tomorrow."
+                  conversation_id:
+                    type: string
+                    format: uuid
+                    description: UUID of conversation (for continuity)
+                    example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                  tool_calls:
+                    type: array
+                    description: List of MCP tools executed by AI
+                    items:
+                      type: object
+                      required:
+                        - tool
+                        - parameters
+                        - result
+                      properties:
+                        tool:
+                          type: string
+                          description: Name of MCP tool executed
+                          enum:
+                            - add_task
+                            - list_tasks
+                            - complete_task
+                            - update_task
+                            - delete_task
+                          example: "add_task"
+                        parameters:
+                          type: object
+                          description: Parameters passed to tool
+                          example:
+                            title: "buy groceries"
+                            due_date: "2026-02-07"
+                        result:
+                          type: object
+                          description: Result returned by tool
+                          properties:
+                            success:
+                              type: boolean
+                            data:
+                              type: object
+                            message:
+                              type: string
+                          example:
+                            success: true
+                            data:
+                              id: "task-123"
+                              title: "buy groceries"
+                            message: "Task created successfully"
+              examples:
+                taskAdded:
+                  summary: Task added successfully
+                  value:
+                    response: "✅ I've added 'buy groceries' to your tasks with due date tomorrow."
+                    conversation_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    tool_calls:
+                      - tool: "add_task"
+                        parameters:
+                          title: "buy groceries"
+                          due_date: "2026-02-07"
+                        result:
+                          success: true
+                          data:
+                            id: "task-123"
+                            title: "buy groceries"
+                          message: "Task created successfully"
+                tasksListed:
+                  summary: Tasks listed
+                  value:
+                    response: "You have 3 tasks: 1) Buy groceries (due tomorrow), 2) Finish report (due Friday), 3) Call dentist"
+                    conversation_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    tool_calls:
+                      - tool: "list_tasks"
+                        parameters: {}
+                        result:
+                          success: true
+                          data:
+                            - id: "task-123"
+                              title: "buy groceries"
+                            - id: "task-456"
+                              title: "finish report"
+                            - id: "task-789"
+                              title: "call dentist"
+                          message: "Retrieved 3 tasks"
+
+        '400':
+          description: Bad request (invalid input)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                emptyMessage:
+                  summary: Empty message
+                  value:
+                    detail: "Message content is required and must be a non-empty string."
+                messageTooLong:
+                  summary: Message exceeds length limit
+                  value:
+                    detail: "Message exceeds maximum length of 10,000 characters."
+
+        '401':
+          description: Unauthorized (missing or invalid JWT token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingToken:
+                  summary: Missing authentication token
+                  value:
+                    detail: "Missing authentication token"
+                invalidToken:
+                  summary: Invalid or expired token
+                  value:
+                    detail: "Invalid or expired authentication token"
+
+        '403':
+          description: Forbidden (user ID mismatch)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                userIdMismatch:
+                  summary: User ID doesn't match JWT
+                  value:
+                    detail: "User ID mismatch. You can only access your own conversations."
+
+        '404':
+          description: Not found (conversation doesn't exist)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                conversationNotFound:
+                  summary: Conversation not found
+                  value:
+                    detail: "Conversation not found"
+
+        '500':
+          description: Internal server error (AI processing failed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                aiProcessingError:
+                  summary: AI agent error
+                  value:
+                    detail: "I'm having trouble processing your request right now. Please try again in a moment."
+                databaseError:
+                  summary: Database error
+                  value:
+                    detail: "Database error occurred. Please try again."
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from Better Auth authentication.
+        Include in Authorization header as: `Bearer <token>`
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Human-readable error message
+          example: "Message content is required and must be a non-empty string."
+
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: User's natural language message
+        conversation_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: UUID of existing conversation (optional)
+
+    ChatResponse:
+      type: object
+      required:
+        - response
+        - conversation_id
+        - tool_calls
+      properties:
+        response:
+          type: string
+          description: AI assistant's response
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation UUID
+        tool_calls:
+          type: array
+          description: MCP tools executed
+          items:
+            $ref: '#/components/schemas/ToolCall'
+
+    ToolCall:
+      type: object
+      required:
+        - tool
+        - parameters
+        - result
+      properties:
+        tool:
+          type: string
+          enum:
+            - add_task
+            - list_tasks
+            - complete_task
+            - update_task
+            - delete_task
+        parameters:
+          type: object
+        result:
+          type: object
+          properties:
+            success:
+              type: boolean
+            data:
+              type: object
+            message:
+              type: string
+
+tags:
+  - name: Chat
+    description: AI-powered chat operations

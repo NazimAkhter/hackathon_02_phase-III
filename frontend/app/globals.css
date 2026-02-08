@@ -1,0 +1,335 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Responsive breakpoints for mobile-first design */
+  --breakpoint-sm: 320px;  /* Mobile minimum */
+  --breakpoint-md: 768px;  /* Tablet */
+  --breakpoint-lg: 1024px;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card); /* Desktop */ --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px); --radius-2xl: calc(var(--radius) + 8px); --radius-3xl: calc(var(--radius) + 12px); --radius-4xl: calc(var(--radius) + 16px);
+}
+
+:root {
+  /* ========================================================================
+     BEHANCE DESIGN SYSTEM - LIGHT MODE
+     Primary Blue: #0057ff (RGB: 0, 87, 255)
+     ======================================================================== */
+
+  /* Border Radius Tokens (Behance Design System) */
+  --radius: 0.5rem; /* 8px - Standard border radius */
+  --radius-minimal: 0.25rem; /* 4px */
+  --radius-rounded: 1.25rem; /* 20px */
+  --radius-pill: 100px; /* Full rounded */
+
+  /* Color Tokens - Base System */
+  --background: oklch(1 0 0); /* #ffffff - White */
+  --foreground: oklch(0.165 0 0); /* #191919 - Grey 900 */
+
+  /* Card System */
+  --card: oklch(1 0 0); /* White background */
+  --card-foreground: oklch(0.165 0 0); /* Grey 900 text */
+
+  /* Popover System */
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.165 0 0);
+
+  /* Primary Colors - Behance Blue (#0057ff) */
+  --primary: oklch(0.525 0.268 264.3); /* #0057ff - Primary blue */
+  --primary-hover: oklch(0.465 0.25 264.3); /* #003ecb - Hover state */
+  --primary-active: oklch(0.395 0.22 264.3); /* #002f9a - Active state */
+  --primary-foreground: oklch(1 0 0); /* White text on blue */
+
+  /* Secondary Colors */
+  --secondary: oklch(0.96 0 0); /* Light grey background */
+  --secondary-foreground: oklch(0.165 0 0); /* Grey 900 text */
+
+  /* Muted Colors */
+  --muted: oklch(0.96 0 0); /* Grey 50 */
+  --muted-foreground: oklch(0.556 0 0); /* Grey 500 for subtle text */
+
+  /* Accent Colors */
+  --accent: oklch(0.525 0.268 264.3); /* Match primary blue */
+  --accent-foreground: oklch(1 0 0);
+
+  /* Semantic Colors (Behance Design System) */
+  --success: oklch(0.485 0.145 142.5); /* #028901 - Success green */
+  --success-foreground: oklch(1 0 0);
+
+  --warning: oklch(0.695 0.185 45.5); /* #f97c00 - Warning orange */
+  --warning-foreground: oklch(0.165 0 0); /* Dark text for contrast */
+
+  --error: oklch(0.515 0.235 27.5); /* #d00d00 - Error red */
+  --error-foreground: oklch(1 0 0);
+
+  --info: oklch(0.525 0.268 264.3); /* Primary blue for info */
+  --info-foreground: oklch(1 0 0);
+
+  /* Destructive (alias for error) */
+  --destructive: oklch(0.515 0.235 27.5); /* #d00d00 */
+  --destructive-foreground: oklch(1 0 0);
+
+  /* Border & Input */
+  --border: oklch(0.885 0 0); /* Grey 200 - Light borders */
+  --input: oklch(0.885 0 0); /* Match border */
+  --ring: oklch(0.525 0.268 264.3); /* Primary blue for focus rings */
+
+  /* Chart Colors */
+  --chart-1: oklch(0.525 0.268 264.3); /* Primary blue */
+  --chart-2: oklch(0.485 0.145 142.5); /* Success green */
+  --chart-3: oklch(0.695 0.185 45.5); /* Warning orange */
+  --chart-4: oklch(0.515 0.235 27.5); /* Error red */
+  --chart-5: oklch(0.625 0.15 295); /* Purple accent */
+
+  /* Sidebar */
+  --sidebar: oklch(0.985 0 0); /* Very light grey */
+  --sidebar-foreground: oklch(0.165 0 0); /* Grey 900 */
+  --sidebar-primary: oklch(0.525 0.268 264.3); /* Primary blue */
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.96 0 0); /* Light grey */
+  --sidebar-accent-foreground: oklch(0.165 0 0);
+  --sidebar-border: oklch(0.885 0 0); /* Grey 200 */
+  --sidebar-ring: oklch(0.525 0.268 264.3); /* Primary blue */
+
+  /* ========================================================================
+     ANIMATION & TRANSITION TOKENS (Behance Design System)
+     ======================================================================== */
+
+  /* Timing Functions */
+  --transition-fast: 150ms;
+  --transition-base: 250ms;
+  --transition-slow: 400ms;
+
+  /* Easing Curves */
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1); /* Natural deceleration */
+  --ease-in-out: cubic-bezier(0.4, 0, 0.6, 1); /* Smooth two-way */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* Bouncy */
+
+  /* ========================================================================
+     ELEVATION TOKENS (Shadow System - Behance Design System)
+     ======================================================================== */
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2); /* Small shadow */
+  --shadow-base: 0 1px 10px rgba(0, 0, 0, 0.1); /* Card shadow */
+  --shadow-md: 0 2px 15px rgba(0, 0, 0, 0.12); /* Medium elevation */
+  --shadow-lg: 0 5px 20px rgba(0, 0, 0, 0.13); /* Large shadow */
+  --shadow-xl: 0 10px 30px rgba(0, 0, 0, 0.15); /* Extra large */
+
+  /* Focused shadow (blue glow) */
+  --shadow-focus: 0 0 0 3px rgba(0, 87, 255, 0.25);
+}
+
+.dark {
+  /* ========================================================================
+     BEHANCE DESIGN SYSTEM - DARK MODE
+     Background: #191919 (Grey 900), Text: #ffffff (White)
+     Note: Avoiding pure black (#000) for better visual comfort
+     ======================================================================== */
+
+  /* Base Colors */
+  --background: oklch(0.165 0 0); /* #191919 - Grey 900 */
+  --foreground: oklch(1 0 0); /* #ffffff - White text */
+
+  /* Card System - Elevated surface */
+  --card: oklch(0.225 0 0); /* #303030 - Grey 800, slightly lighter */
+  --card-foreground: oklch(1 0 0); /* White text */
+
+  /* Popover System */
+  --popover: oklch(0.225 0 0); /* #303030 - Grey 800 */
+  --popover-foreground: oklch(1 0 0);
+
+  /* Primary Colors - Behance Blue (slightly brighter for dark mode) */
+  --primary: oklch(0.585 0.25 264.3); /* Brighter blue for contrast */
+  --primary-hover: oklch(0.525 0.268 264.3); /* #0057ff */
+  --primary-active: oklch(0.465 0.25 264.3); /* #003ecb */
+  --primary-foreground: oklch(1 0 0); /* White text */
+
+  /* Secondary Colors */
+  --secondary: oklch(0.285 0 0); /* Grey 700 */
+  --secondary-foreground: oklch(1 0 0);
+
+  /* Muted Colors */
+  --muted: oklch(0.285 0 0); /* Grey 700 */
+  --muted-foreground: oklch(0.708 0 0); /* Grey 400 for subtle text */
+
+  /* Accent Colors */
+  --accent: oklch(0.585 0.25 264.3); /* Brighter blue */
+  --accent-foreground: oklch(1 0 0);
+
+  /* Semantic Colors - Adjusted for dark mode */
+  --success: oklch(0.565 0.155 142.5); /* Brighter green */
+  --success-foreground: oklch(1 0 0);
+
+  --warning: oklch(0.735 0.175 45.5); /* Brighter orange */
+  --warning-foreground: oklch(0.165 0 0); /* Dark text for contrast */
+
+  --error: oklch(0.595 0.215 27.5); /* Brighter red */
+  --error-foreground: oklch(1 0 0);
+
+  --info: oklch(0.585 0.25 264.3); /* Brighter blue */
+  --info-foreground: oklch(1 0 0);
+
+  /* Destructive */
+  --destructive: oklch(0.595 0.215 27.5); /* Brighter red */
+  --destructive-foreground: oklch(1 0 0);
+
+  /* Border & Input - Subtle in dark mode */
+  --border: oklch(0.345 0 0); /* Grey 600 - Subtle borders */
+  --input: oklch(0.285 0 0); /* Grey 700 - Input backgrounds */
+  --ring: oklch(0.585 0.25 264.3); /* Bright blue for focus */
+
+  /* Chart Colors - Brighter for dark backgrounds */
+  --chart-1: oklch(0.585 0.25 264.3); /* Bright blue */
+  --chart-2: oklch(0.565 0.155 142.5); /* Bright green */
+  --chart-3: oklch(0.735 0.175 45.5); /* Bright orange */
+  --chart-4: oklch(0.595 0.215 27.5); /* Bright red */
+  --chart-5: oklch(0.685 0.16 295); /* Bright purple */
+
+  /* Sidebar - Slightly elevated in dark mode */
+  --sidebar: oklch(0.205 0 0); /* Grey 850 */
+  --sidebar-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.585 0.25 264.3); /* Bright blue */
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.285 0 0); /* Grey 700 */
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(0.345 0 0); /* Grey 600 */
+  --sidebar-ring: oklch(0.585 0.25 264.3);
+
+  /* Shadows - Reduced intensity for dark mode */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-base: 0 1px 10px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 15px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 5px 20px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-focus: 0 0 0 3px rgba(0, 87, 255, 0.35);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ============================================================================
+   CUSTOM ANIMATIONS (Behance Design System)
+   ============================================================================ */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn var(--transition-base) var(--ease-out);
+}
+
+/* ============================================================================
+   ACCESSIBILITY - REDUCED MOTION (WCAG 2.1 AA)
+   Respects prefers-reduced-motion for users with vestibular disorders
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Override custom animations */
+  .animate-fade-in {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+   UTILITY CLASSES - DESIGN SYSTEM
+   ============================================================================ */
+
+/* Elevation Classes (use shadow tokens) */
+.elevation-sm {
+  box-shadow: var(--shadow-sm);
+}
+
+.elevation-base {
+  box-shadow: var(--shadow-base);
+}
+
+.elevation-md {
+  box-shadow: var(--shadow-md);
+}
+
+.elevation-lg {
+  box-shadow: var(--shadow-lg);
+}
+
+.elevation-xl {
+  box-shadow: var(--shadow-xl);
+}
+
+/* Focus Styles (WCAG 2.1 AA - Visible focus indicators) */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+  border-color: var(--ring);
+}
+
+/* Transition Utilities */
+.transition-fast {
+  transition-duration: var(--transition-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.transition-base {
+  transition-duration: var(--transition-base);
+  transition-timing-function: var(--ease-out);
+}
+
+.transition-slow {
+  transition-duration: var(--transition-slow);
+  transition-timing-function: var(--ease-out);
+}

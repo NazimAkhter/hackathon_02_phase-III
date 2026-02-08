@@ -1,0 +1,275 @@
+openapi: 3.0.3
+info:
+  title: Todo AI Chatbot API
+  description: |
+    Stateless conversational AI chatbot for task management using natural language commands.
+    Integrates OpenAI Agents SDK with MCP tools for CRUD operations on user tasks.
+  version: 1.0.0
+  contact:
+    name: Development Team
+    email: dev@example.com
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+  - url: https://api.production.example.com
+    description: Production server
+
+security:
+  - BearerAuth: []
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      summary: Send message to AI chatbot
+      description: |
+        Sends a natural language message to the AI agent which interprets intent
+        and executes appropriate MCP tools (add/list/complete/delete/update tasks).
+        Conversation history is loaded from database and persisted after response.
+        Server maintains zero in-memory state between requests (stateless).
+      operationId: sendChatMessage
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: UUID of the authenticated user (must match JWT token payload)
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              newConversation:
+                summary: First message (new conversation)
+                value:
+                  message: "Add a task to buy groceries tomorrow"
+              existingConversation:
+                summary: Continuing conversation
+                value:
+                  message: "Show me my incomplete tasks"
+                  conversation_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+      responses:
+        '200':
+          description: AI response with tool execution results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                taskAdded:
+                  summary: Task successfully added
+                  value:
+                    response: "✅ I've added 'Buy groceries' to your tasks with due date tomorrow."
+                    conversation_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    tool_calls:
+                      - tool: "add_task"
+                        parameters:
+                          title: "buy groceries"
+                          due_date: "2026-01-30"
+                        result:
+                          success: true
+                          data:
+                            task_id: "abc-123-def-456"
+                            status: "incomplete"
+                            title: "buy groceries"
+                          message: "Task created successfully"
+                tasksList:
+                  summary: Tasks listed
+                  value:
+                    response: "You have 3 incomplete tasks:\n1. Buy groceries (due tomorrow)\n2. Finish project report (high priority)\n3. Call mom on Friday"
+                    conversation_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    tool_calls:
+                      - tool: "list_tasks"
+                        parameters:
+                          completed: false
+                        result:
+                          success: true
+                          data:
+                            - task_id: "abc-123"
+                              status: "incomplete"
+                              title: "buy groceries"
+                            - task_id: "def-456"
+                              status: "incomplete"
+                              title: "finish project report"
+                            - task_id: "ghi-789"
+                              status: "incomplete"
+                              title: "call mom on Friday"
+                          message: "Retrieved 3 tasks"
+        '401':
+          description: Unauthorized - JWT token missing, invalid, or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Unauthorized"
+                message: "Invalid or expired JWT token. Please log in again."
+                status_code: 401
+        '403':
+          description: Forbidden - user_id in URL doesn't match JWT token payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Forbidden"
+                message: "User ID mismatch. You can only access your own conversations."
+                status_code: 403
+        '400':
+          description: Bad Request - invalid input format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bad Request"
+                message: "Message content is required and must be a non-empty string."
+                status_code: 400
+        '500':
+          description: Internal Server Error - database or AI agent failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Internal Server Error"
+                message: "I'm having trouble connecting to your tasks right now. Please try again in a moment."
+                status_code: 500
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token issued by Better Auth during signup/signin.
+        Token must be included in Authorization header: `Bearer <token>`
+        Token payload must contain user_id matching the {user_id} path parameter.
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Natural language message from user
+          example: "Add a task to buy groceries tomorrow"
+        conversation_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            UUID of existing conversation. Omit for new conversation.
+            If provided, conversation history will be loaded from database.
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+
+    ChatResponse:
+      type: object
+      required:
+        - response
+        - conversation_id
+        - tool_calls
+      properties:
+        response:
+          type: string
+          description: AI agent's natural language response to user
+          example: "✅ I've added 'Buy groceries' to your tasks."
+        conversation_id:
+          type: string
+          format: uuid
+          description: UUID of conversation (created if new, returned if existing)
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        tool_calls:
+          type: array
+          description: Array of MCP tool invocations executed during this request
+          items:
+            $ref: '#/components/schemas/ToolCall'
+
+    ToolCall:
+      type: object
+      required:
+        - tool
+        - parameters
+        - result
+      properties:
+        tool:
+          type: string
+          enum:
+            - add_task
+            - list_tasks
+            - complete_task
+            - delete_task
+            - update_task
+          description: Name of MCP tool invoked
+          example: "add_task"
+        parameters:
+          type: object
+          description: Parameters passed to tool (varies by tool)
+          additionalProperties: true
+          example:
+            title: "buy groceries"
+            due_date: "2026-01-30"
+        result:
+          $ref: '#/components/schemas/ToolResult'
+
+    ToolResult:
+      type: object
+      required:
+        - success
+        - data
+        - message
+      properties:
+        success:
+          type: boolean
+          description: Whether tool execution succeeded
+          example: true
+        data:
+          type: object
+          description: Tool-specific result data (format depends on tool)
+          additionalProperties: true
+          example:
+            task_id: "abc-123-def-456"
+            status: "incomplete"
+            title: "buy groceries"
+        message:
+          type: string
+          description: Human-readable confirmation or error message
+          example: "Task created successfully"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - status_code
+      properties:
+        error:
+          type: string
+          description: Error type
+          example: "Unauthorized"
+        message:
+          type: string
+          description: User-friendly error message
+          example: "Invalid or expired JWT token. Please log in again."
+        status_code:
+          type: integer
+          description: HTTP status code
+          example: 401
+
+tags:
+  - name: Chat
+    description: Conversational AI chatbot endpoints for task management
